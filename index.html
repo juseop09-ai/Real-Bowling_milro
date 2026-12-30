@@ -192,7 +192,7 @@ function celebrate(kind,hit){
  else if(kind=='gutter'){fx('word','거터…','#8892a8',[{transform:'translateY(-80px)',opacity:0},{transform:'translateY(0)',opacity:1,offset:.3},{transform:'translateY(12px) rotate(-4deg)',opacity:1,offset:.75},{transform:'translateY(140px) rotate(8deg)',opacity:0}],1500);tone([220,175,130])}
  else{if(hit>6){shake(5);burst(24,['#ffc933','#fff'])}fx('word',hit+'핀','#ffc933',slam,1300);tone([392,523])}}
 const KEY='bowling-records-v1';let memo={};
-const API='https://script.google.com/macros/s/AKfycbzhGr5xhTFO2Sx59Jj1UtgYaIoTRPPL8V6-rlyB1EuHxzjVAK0gvwhGYK266qkbOLRJ/exec';
+const API='https://script.google.com/macros/s/AKfycbw9pdGvQGbw9ggqyaNoVXfnTXzeXjXAcXNSVljGqYwXyWgxrGevVCw1fDWthwj2aLAE/exec';
 function load(){let d={};try{d=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}for(const n in memo)d[n]=Math.max(d[n]||0,memo[n]);return d}
 function online(body){return fetch(API+'?api=records',body?{method:'POST',body}:{}).then(x=>x.json()).then(m=>{memo=m;records();$('net').textContent='온라인 기록 연결됨'}).catch(()=>{$('net').textContent='온라인 연결 실패: 이 기기에만 저장'})}
 function save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}memo=d;online(JSON.stringify(d))}
