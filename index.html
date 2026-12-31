@@ -79,7 +79,7 @@ const curtain=[];for(let i=0;i<15;i++){const g=new THREE.Group();g.position.set(
 let swing=0;
 const world=new CANNON.World();world.gravity.set(0,-9.81,0);world.allowSleep=true;world.solver.iterations=14;
 const mf=new CANNON.Material(),mp=new CANNON.Material(),mb=new CANNON.Material(),mk=new CANNON.Material(),mc=new CANNON.Material();
-for(const[a,b,f,e]of[[mp,mf,.2,.2],[mp,mp,.08,.65],[mb,mp,.06,.55],[mb,mf,0,.05],[mp,mk,.2,.4],[mb,mk,.1,.3],[mp,mc,.6,.08],[mb,mc,.6,.02]])world.addContactMaterial(new CANNON.ContactMaterial(a,b,{friction:f,restitution:e}));
+for(const[a,b,f,e]of[[mp,mf,.13,.25],[mp,mp,.05,.82],[mb,mp,.05,.68],[mb,mf,0,.05],[mp,mk,.15,.65],[mb,mk,.1,.3],[mp,mc,.6,.08],[mb,mc,.6,.02]])world.addContactMaterial(new CANNON.ContactMaterial(a,b,{friction:f,restitution:e}));
 function fixed(shape,x,y,z,mat=mf){const b=new CANNON.Body({mass:0,material:mat});b.addShape(shape);b.position.set(x,y,z);world.addBody(b);return b}
 fixed(new CANNON.Box(V(.75,.1,7.5)),0,-.1,-7.5);fixed(new CANNON.Box(V(1,.05,2)),0,-.05,2);
 for(const x of[-1,1])fixed(new CANNON.Box(V(.05,.4,1.7)),x*.8,0,-14.6,mk);
@@ -100,10 +100,11 @@ const pins=spots.map(()=>{const m=new THREE.Mesh(pinGeo,white);m.castShadow=true
  const b=new CANNON.Body({mass:1.45,material:mp,sleepSpeedLimit:.08,sleepTimeLimit:.5});
  const ball=(r,x,y,z)=>b.addShape(new CANNON.Sphere(r),V(x,y-CM,z));
  for(let i=0;i<8;i++)ball(.008,.024*Math.cos(i*.785),.008,.024*Math.sin(i*.785));
- ball(.042,0,.055,0);ball(.0605,0,.114,0);ball(.045,0,.175,0);ball(.025,0,.25,0);ball(.032,0,.32,0);ball(.015,0,.365,0);
+ ball(.042,0,.055,0);ball(.066,0,.114,0);ball(.045,0,.175,0);ball(.025,0,.25,0);ball(.032,0,.32,0);ball(.015,0,.365,0);
  b.inertia.set(.0158,.0036,.0158);b.invInertia.set(1/.0158,1/.0036,1/.0158);b.updateInertiaWorld(true);
  b.addEventListener('collide',e=>clack(Math.abs(e.contact.getImpactVelocityAlongNormal())));return{m,b,up:true}});
-function rack(){pins.forEach((p,i)=>{if(!p.b.world)world.addBody(p.b);p.up=p.m.visible=true;p.b.position.set(spots[i][0],CM,spots[i][1]);p.b.quaternion.set(0,0,0,1);p.b.velocity.setZero();p.b.angularVelocity.setZero();p.b.sleep()});sync()}
+function weigh(q,k){const b=q.b;q.light=k<1;b.mass=1.45*k;b.invMass=1/b.mass;b.inertia.set(.0158*k,.0036*k,.0158*k);b.invInertia.set(1/b.inertia.x,1/b.inertia.y,1/b.inertia.z);b.updateInertiaWorld(true)}
+function rack(){pins.forEach((p,i)=>{if(!p.b.world)world.addBody(p.b);p.up=p.m.visible=true;weigh(p,1);p.b.position.set(spots[i][0],CM,spots[i][1]);p.b.quaternion.set(0,0,0,1);p.b.velocity.setZero();p.b.angularVelocity.setZero();p.b.sleep()});sync()}
 const isUp=p=>{const u=p.b.quaternion.vmult(V(0,1,0)),q=p.b.position;return u.y>.8&&Math.abs(q.x)<.55&&q.z>-15&&q.y>.1};
 const bm=new THREE.Mesh(new THREE.SphereGeometry(R,40,30),new THREE.MeshStandardMaterial({roughness:.12,metalness:.15,emissive:0x262626}));bm.castShadow=true;scene.add(bm);
 const COL={9:'#e0457b',10:'#7b4ae2',11:'#1f9d8b',12:'#2b6fe0',13:'#c0392b',14:'#23252b'};
@@ -134,21 +135,24 @@ function launch(p){
  if(p[0][1]-p[p.length-1][1]<30){$('hint').textContent='위쪽으로 조금 더 길게 쓸어 주세요';return}
  const j=Math.max(0,len.findIndex(l=>l>10)-1);
  const sp=Math.hypot(p[p.length-1][0]-p[0][0],p[p.length-1][1]-p[0][1])/view.clientHeight;
- const w=+$('w').value,v=Math.max(4.5,Math.min(7.5,(4.2+3.6*sp)*Math.pow(12/w,.15)));
+ const w=+$('w').value,base=Math.max(4.8,4.2+6*sp);
  const A=p[0],Z=p[p.length-1],cx=Z[0]-A[0],cy=Z[1]-A[1],C=Math.hypot(cx,cy);let dev=0;
  for(const q of p){const d=(cx*(q[1]-A[1])-cy*(q[0]-A[0]))/(C*C);if(Math.abs(d)>Math.abs(dev))dev=d}
  const bend=Math.abs(dev)<.03?0:-(dev-Math.sign(dev)*.03),first=p.find(q=>Math.hypot(q[0]-A[0],q[1]-A[1])>=C*.35)||Z;
  const spin=Math.max(-1,Math.min(1,bend/.15)),aim=Math.max(-.18,Math.min(.18,ang(A,first)*.2));
  spinVis=spin;
- hook=spin*.15*v*Math.pow(12/w,.8);
+ const k=Math.abs(spin),cap=k<1/3?32-21*k:25-7.5*(k-1/3);
+ const full=Math.max(18,Math.min(32,10+(base-4.5)*14/3)),disp=full*cap/32+Math.random()*1.2-.6;
+ const v=(4.5+(disp-10)*3/14)*Math.pow(12/w,.25);
+ hook=spin*.115*v*Math.pow(12/w,.8);
  state='roll';t=0;gutter=0;lock(true);before=pins.filter(q=>q.up).length;
- ball.mass=w*LB;ball.updateMassProperties();ball.position.set(pos,R,-.1);ball.velocity.set(v*Math.sin(aim),0,-v*Math.cos(aim));
+ ball.mass=w*LB*1.5*Math.pow(w/12,.8);ball.updateMassProperties();ball.position.set(pos,R,-.1);ball.velocity.set(v*Math.sin(aim),0,-v*Math.cos(aim));
  ball.angularVelocity.set(-.5*v/R,spin*6,-v*Math.sin(aim)/R);ball.quaternion.set(0,0,0,1);bm.quaternion.set(0,0,0,1);world.addBody(ball);
  $('msg').textContent='';$('hint').textContent=`구속 ${(10+(v-4.5)*14/3).toFixed(1)}, 스핀 ${Math.round(Math.abs(spin)*100)}% ${spin<0?'(왼쪽 훅)':spin>0?'(오른쪽 훅)':'(직구)'}`}
 function lane(dt){const p=ball.position,v=ball.velocity,o=ball.angularVelocity;
  if(Math.abs(p.x)>HALF&&p.z>-14.6){gutter=Math.sign(p.x);gk={vx:v.x*gutter,vy:0,vz:v.z};world.remove(ball);return}
  if(p.y>R+.01||p.z<-15)return;
- const h=Math.max(0,Math.min(1,(-p.z-5)/4)),dv=hook*h*dt;v.x+=dv;o.z-=dv/R;
+ const h=Math.max(0,Math.min(1,(-p.z-3.8)/4)),dv=hook*h*dt;v.x+=dv;o.z-=dv/R;
  const ux=v.x+R*o.z,uz=v.z-R*o.x,u=Math.hypot(ux,uz);if(u<.001)return;
  const q=Math.max(0,Math.min(1,(-p.z-3.5)/4)),mu=.03+.08*q*q*(3-2*q),d=Math.min(mu*9.81*dt,u/3.7),dx=-d*ux/u,dz=-d*uz/u,k=R/(.066*.066);
  v.x+=dx;v.z+=dz;o.x-=k*dz;o.z+=k*dx}
@@ -215,9 +219,9 @@ records();online();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
 let prev=performance.now(),acc=0;const H=1/480,look=new THREE.Vector3();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-prev)/1000);prev=now;
- if(state=='roll'){acc+=dt;while(acc>=H){acc-=H;t+=H;if(ball.world)lane(H);if(ball.world&&ball.position.z<-12.8)for(const q of pins)if(q.up&&q.b.sleepState==2)q.b.wakeUp();world.step(H);for(const q of pins)if(q.up){const u=q.b.velocity,a=q.b.angularVelocity;if(u.y>.9)u.y=.9;const m=a.length();if(m>22)a.scale(22/m,a)}
+ if(state=='roll'){acc+=dt;while(acc>=H){acc-=H;t+=H;if(ball.world)lane(H);if(ball.world&&ball.position.z<-12.8)for(const q of pins)if(q.up&&q.b.sleepState==2)q.b.wakeUp();world.step(H);if(ball.world&&ball.position.z<HEAD+.1&&ball.position.z>-15){hook=0;if(ball.velocity.z>-2.5)ball.velocity.z=-2.5}if(ball.world&&ball.position.z>-15&&ball.position.y>R){ball.position.y=R;if(ball.velocity.y>0)ball.velocity.y=0}for(const q of pins)if(q.up){const u=q.b.velocity,a=q.b.angularVelocity,o=q.b.quaternion;if(!q.light&&1-2*(o.x*o.x+o.z*o.z)<.8)weigh(q,.6);if(u.y>1.2)u.y=1.2;const m=a.length();if(m>28)a.scale(28/m,a)}
    if(gutter){const p=ball.position,g=gk;g.vx+=(-260*(p.x*gutter-.636)-14*g.vx)*H;p.x+=gutter*g.vx*H;g.vy-=9.81*H;p.y+=g.vy*H;
-     const f=p.z>-15?-.008:-.39;if(p.y<f){p.y=f;if(g.vy<-.4)clack(-g.vy*3);g.vy*=-.35}g.vz*=1-.12*H;p.z=Math.max(-15.6,p.z+g.vz*H)}}
+     const f=p.z>-15?-.008:-.39;if(p.y<f){p.y=f;if(g.vy<-.4)clack(-g.vy*3);g.vy=0}g.vz*=1-.12*H;p.z=Math.max(-15.6,p.z+g.vz*H)}}
   sync();bm.position.copy(ball.position);if(!gutter){if(ball.world&&ball.position.y>0){const v=new THREE.Vector3(ball.velocity.z/R*.13,spinVis*16*Math.max(.15,Math.min(1,(-ball.position.z-6)/8)),-spinVis*11*Math.max(.15,Math.min(1,(-ball.position.z-6)/8))),m=v.length();if(m>.01)bm.rotateOnWorldAxis(v.divideScalar(m),m*dt)}}else bm.rotateX(gk.vz/R*.13*dt);
   if(!swing&&bm.position.z<-15.4)swing=1;
   
